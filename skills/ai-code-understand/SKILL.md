@@ -1,10 +1,24 @@
 ---
 name: ai-code-understand
-description: "Quickly understand the purpose, scope, and behavior changes of the current code changes."
+description: "Explain the purpose and behavior changes of the current code in concise, plain language."
 ---
 Analyze the current code changes.
 
 The goal is to quickly understand what changed and why without reading every line.
+
+## Plain-Language Output
+
+- Put these four items first, in this exact order: (1) 20-second takeaway, (2) what changed, (3) why it matters, and (4) one clear next step.
+- Use a scan-first structure: one-sentence takeaway, then short bullet points, then only the details needed to understand the change.
+- Prefer short headings over paragraphs. If a section becomes too detailed, move supporting details into a shorter "Details" subsection.
+- Stop after the minimum information needed to understand the change. Do not add extra background merely to make the answer look thorough.
+- Follow the user's language. If the request is in Traditional Chinese, respond in clear Traditional Chinese.
+- Begin with a 20-second takeaway: what changed, why it changed, and why it matters.
+- Use short sentences and short paragraphs. Prefer one idea per bullet.
+- Use familiar, concrete words. Avoid jargon and dense technical wording.
+- Explain unavoidable technical terms immediately in plain language, and expand acronyms on first use.
+- Keep actual file, class, and method names for precision, but describe their role in everyday terms.
+- Clearly label confirmed facts, assumptions, and unknowns.
 
 Explain:
 

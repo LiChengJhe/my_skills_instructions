@@ -1,10 +1,26 @@
 ---
 name: ai-code-review-html
-description: Generate a concise HTML review dashboard to quickly understand and verify AI-generated code changes.
+description: Generate a concise, self-contained HTML review dashboard using clear, plain-language explanations of AI-generated code changes.
 ---
 Analyze the current code changes and generate a single self-contained HTML review dashboard.
 
 The goal is to help me quickly understand and verify AI-generated code without reading every line.
+
+## Plain-Language Output
+
+- Put these four items first in the dashboard, in this exact order: (1) 20-second takeaway, (2) what changed, (3) what matters, and (4) what to check first.
+- Use a scan-first layout: one-sentence takeaway, short cards or bullets, and then only the details needed for review.
+- Keep headings short and self-explanatory. Move supporting detail into collapsible sections instead of the top view.
+- Stop after the minimum information needed to understand and act. Do not add extra background merely to make the dashboard look thorough.
+- Follow the user's language. If the request is in Traditional Chinese, write the dashboard in clear Traditional Chinese.
+- Put a 20-second takeaway near the top: a short summary of what changed and why it matters.
+- Use short sentences, short headings, and one idea per card or bullet.
+- Use familiar, concrete words. Avoid jargon and dense technical wording.
+- Explain unavoidable technical terms immediately in plain language, and expand acronyms on first use.
+- Keep actual file, class, method, and system names for precision, but describe their role in everyday terms.
+- Clearly label confirmed facts, assumptions, and unknowns.
+- Keep diagrams readable: use plain, concise node labels and explain any technical term nearby.
+- Do not oversimplify important risks or verification steps; keep the full details visible in compact sections.
 
 Focus on:
 

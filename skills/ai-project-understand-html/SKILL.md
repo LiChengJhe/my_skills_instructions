@@ -1,11 +1,27 @@
 ---
 name: ai-project-understand-html
-description: Generate a concise HTML dashboard that explains what the current project does, how it is structured, how it works, and which files should be read first.
+description: Generate a concise, self-contained HTML project overview using clear, plain-language explanations.
 ---
 
 Analyze the current project and generate a single self-contained HTML project overview.
 
 The goal is to help me quickly understand what this project does without reading the entire codebase.
+
+## Plain-Language Output
+
+- Put these four items first in the dashboard, in this exact order: (1) 20-second takeaway, (2) what the project does, (3) how it works at a high level, and (4) what to read first.
+- Use a scan-first layout: one-sentence takeaway, short cards or bullets, and then only the details needed to understand the project.
+- Keep headings short and self-explanatory. Move supporting detail into collapsible sections instead of the top view.
+- Stop after the minimum information needed to understand and navigate the project. Do not add extra background merely to make the dashboard look thorough.
+- Follow the user's language. If the request is in Traditional Chinese, write the dashboard in clear Traditional Chinese.
+- Put a 20-second takeaway near the top: what the project does, who uses it, and what the main flow is.
+- Use short sentences, short headings, and one idea per card or bullet.
+- Use familiar, concrete words. Avoid jargon and dense technical wording.
+- Explain unavoidable technical terms immediately in plain language, and expand acronyms on first use.
+- Keep actual folder, module, class, and file names for precision, but describe their role in everyday terms.
+- Keep diagrams readable: use plain, concise node labels and explain any technical term nearby.
+- Clearly label confirmed facts, assumptions, and unknowns.
+- Do not oversimplify important setup, limitations, or integration details; keep them in compact sections.
 
 Focus on:
 

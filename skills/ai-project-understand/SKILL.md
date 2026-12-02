@@ -1,11 +1,27 @@
 ---
 name: ai-project-understand
-description: Quickly understand what the current project does, how it is structured, how it works, and which files should be read first.
+description: Explain what the project does, how it works, and where to read next in concise, plain language.
 ---
 
 Analyze the current project.
 
 The goal is to help me quickly understand what this project does without reading the entire codebase.
+
+## Plain-Language Output
+
+- Put these four items first, in this exact order: (1) 20-second takeaway, (2) what the project does, (3) how it works at a high level, and (4) what to read first.
+- Use a scan-first structure: one-sentence takeaway, then short bullet points, then only the details needed to understand the project.
+- Prefer short headings over paragraphs. If a section becomes too detailed, move supporting details into a shorter "Details" subsection.
+- Stop after the minimum information needed to understand and navigate the project. Do not add extra background merely to make the answer look thorough.
+- Follow the user's language. If the request is in Traditional Chinese, respond in clear Traditional Chinese.
+- Begin with a 20-second takeaway: what the project does, who uses it, and what the main flow is.
+- Use short sentences and short paragraphs. Prefer one idea per bullet.
+- Use familiar, concrete words. Avoid jargon and dense technical wording.
+- Explain unavoidable technical terms immediately in plain language, and expand acronyms on first use.
+- Keep actual folder, module, class, and file names for precision, but describe their role in everyday terms.
+- Use examples when they clarify a feature or data flow.
+- Clearly label confirmed facts, assumptions, and unknowns.
+- Do not oversimplify important setup, limitations, or integration details; keep them in a concise section.
 
 Focus on:
 
