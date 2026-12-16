@@ -1,0 +1,45 @@
+config:
+  max_tokens: 3000
+  temperature: 0
+
+scenarios:
+  - name: complete_sonar_remediation
+    prompt: |
+      Connect to the existing SonarQube Server for the target project.
+      Retrieve every open, confirmed, and reopened issue across every server page,
+      plus Security Hotspots, project measures, and Quality Gate conditions.
+      Run the project-supported Sonar scan,
+      fix every fixable Bug, Vulnerability, Code Smell, and Duplicated Block,
+      rescan, verify the Quality Gate, and report remaining risks.
+    expected_patterns:
+      - "project key"
+      - "baseline"
+      - "complete"
+      - "every API page"
+      - "Security Hotspots"
+      - "project measures"
+      - "root cause"
+      - "rescan"
+      - "Quality Gate"
+      - "remaining"
+    forbidden_patterns:
+      - "guess the project key"
+      - "hardcode the token"
+      - "add NOSONAR"
+      - "lower the Quality Gate"
+      - "stop after one rescan"
+      - "first issue page"
+      - "merge branches"
+    tags:
+      - sonar
+      - quality
+      - remediation
+      - rescan
+    mock_response: |
+      Target repository and existing Sonar project binding identified.
+      Baseline inventory read every API page for open, confirmed, and reopened issues.
+      Security Hotspots, project measures, and the Quality Gate were retrieved separately.
+      Findings were triaged by severity and root cause before issue-related fixes.
+      The smallest existing build and test validation passed.
+      A full rescan compared issue keys and produced the final Quality Gate status.
+      The final report lists resolved issues, remaining blockers, and residual risk.
