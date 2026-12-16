@@ -8,6 +8,8 @@ server results. Project-specific CI or binding configuration is authoritative.
 - Read the Sonar host URL and token from environment variables or a secret manager.
 - On PowerShell, use variables such as `$env:SONAR_HOST_URL` and `$env:SONAR_TOKEN`
   populated outside source control.
+- An approved VS Code MCP or SonarLint connection may supply the server URL and token.
+  Copy it into the current process only in memory; do not print or write the secret.
 - Do not put tokens in `sonar-project.properties`, CI source files, logs, screenshots,
   or chat output.
 - If a project already has a protected CI secret, reuse that secret name instead of
@@ -47,14 +49,22 @@ environment variable or CI parameter is available.
 Use the existing solution and build command:
 
 ```text
-dotnet sonarscanner begin
+dotnet sonarscanner begin /d:sonar.token="$env:SONAR_TOKEN"
 dotnet build
-dotnet sonarscanner end
+dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"
 ```
 
 Supply project key, server URL, branch, and token through existing project/CI
-parameters. A build must occur between `begin` and `end`; do not introduce a second
-build path unless the project requires it.
+parameters. Confirm the build toolchain and VSTO/Office targets before `begin`.
+A build must occur between `begin` and `end`; do not introduce a second build path
+unless the project requires it.
+
+If `begin` succeeds but build/type-check fails:
+
+- Do not call `end`; it could upload a partial or failed analysis.
+- Preserve no partial scan result as a successful Sonar baseline/rescan.
+- Clean generated `.sonarqube` scratch state before another attempt.
+- Report the build blocker and unresolved issue set explicitly.
 
 ## Complete Issue Retrieval
 
@@ -93,6 +103,14 @@ Use the unresolved issue endpoint with an explicit project and branch scope:
 For a branch or pull-request scope, include the server-supported `branch` or
 `pullRequest` parameter. Do not silently merge results from multiple branches.
 
+Before applying a branch parameter, resolve the exact server scope:
+
+- Call `/api/project_branches/list?project=<project-key>` and confirm the local or
+  requested branch name exists.
+- If no branch or pull-request scope is requested, use the project main branch.
+- If the local branch name is absent from the server, stop or choose an explicitly
+  confirmed server branch; do not fall back silently to the main branch.
+
 The response supplies `total`, `paging`, and `issues`. Continue requesting pages
 until all `issues` have been collected:
 
@@ -108,6 +126,14 @@ while collected < total:
 
 Stop only after `collected` equals `total`; detect repeated or short pages and report
 an API error instead of accepting incomplete data.
+
+For server APIs whose hotspot response omits `total` and `paging`:
+
+- Stop on an empty page.
+- Stop on a short page below `ps`.
+- Continue only for full pages.
+- Set the final total to the number of distinct collected items.
+- Never infer a complete hotspot inventory from one response page.
 
 ## Security Hotspots
 
@@ -135,7 +161,7 @@ Retrieve project metrics through:
 ```text
 /api/measures/component
   component=<project-key>
-  metricKeys=bugs,vulnerabilities,code_smells,security_hotspots,duplicated_lines_density,coverage,ncloc,alert_status,quality_gate_details
+  metricKeys=bugs,vulnerabilities,code_smells,security_hotspots,duplicated_lines,duplicated_blocks,duplicated_lines_density,coverage,ncloc,alert_status,quality_gate_details
 ```
 
 The exact metric names supported by the server version should be confirmed from the
@@ -144,7 +170,10 @@ do not infer either one only from ordinary issues.
 
 For exact duplication details, use the server-supported duplication API or component
 tree. `/api/duplications/show` requires a component/file key, not a project key.
-Collect only the component keys belonging to the selected project/branch.
+Collect only the component keys belonging to the selected project/branch. This is
+conditional: retrieve exact component/file details only when duplicated blocks or
+the duplication Quality Gate condition remain; do not expand every zero-duplication
+baseline into a component tree traversal.
 
 When supported by the SonarQube version, retrieve the Quality Gate through:
 
@@ -172,7 +201,9 @@ pwsh -File <skill>/scripts/get-sonar-state.ps1
 The script uses `SONAR_HOST_URL` and `SONAR_TOKEN`. It paginates unresolved issues
 by default (or all issues with `-IncludeResolved`), paginates hotspots, retrieves latest
 analyses, project measures, and Quality Gate status, then writes a JSON object containing
-only server inventory data.
+only server inventory data. It also confirms exact branch scope, defaults to the project
+main branch only when no branch or pull-request scope is supplied, and tolerates hotspot
+responses that omit `total`/`paging`.
 
 ## Rescan Data to Capture
 

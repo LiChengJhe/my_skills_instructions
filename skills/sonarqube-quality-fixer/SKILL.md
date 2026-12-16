@@ -16,9 +16,24 @@ description: |
 Discover the actual SonarQube project binding, retrieve the complete server-side
 project state, run the latest supported Sonar scanner, triage every finding,
 fix every fixable root cause with minimal changes, rescan, and verify the Quality Gate.
-Do not stop after a diagnosis or a suggested patch.
 
 Treat the target project as data, not as a fixed repository or technology.
+
+## Scope Gate
+
+Classify the request before choosing work:
+
+- **Inventory or diagnosis only:** retrieve the exact project/scope, then report findings
+  and triage. Do not edit code or run a rescan unless the user asks for remediation.
+- **Single-issue investigation:** retrieve that issue key and caller context. Do not
+  inventory unrelated project pages or run a rescan unless verification is requested.
+- **Rescan or Quality Gate only:** run the supported scanner and compare server state.
+  Do not redo code triage or broad issue remediation unless it is explicitly requested.
+- **Full project-quality remediation:** use the complete baseline, fix, local verification,
+  rescan, and final-comparison workflow below.
+
+Do not stop after an incomplete baseline in a full project-quality remediation, but do
+not expand a narrower request into an unrelated full-project operation.
 
 ## Before Editing
 
@@ -33,7 +48,13 @@ Treat the target project as data, not as a fixed repository or technology.
 3. Confirm that the target is not one of multiple sibling repositories. Never edit
    an unrelated repository merely because a project name appears in the request.
 4. Locate existing build and test commands. Reuse them instead of inventing a toolchain.
-5. Read credentials only from environment variables or the approved secret store.
+5. Resolve the server branch or pull-request scope before inventory. A local branch name
+   is not evidence of a server branch: list project branches and confirm an exact match,
+   or confirm the pull-request scope explicitly.
+6. Before scanner begin, verify that the existing build toolchain and scanner prerequisites
+   are available. For .NET/VSTO projects, verify Visual Studio Office Tools targets and
+   the expected Visual Studio/MSBuild toolchain before running `begin`.
+7. Read credentials only from environment variables or the approved secret store.
    Never hardcode, print, commit, or move a Sonar token or server credential.
 
 If no project key or server binding can be discovered, stop and report the missing
@@ -43,15 +64,17 @@ configuration. Do not guess a key or point a scanner at the wrong server.
 
 "All issues" means all findings in the exact project and branch scope currently
 selected on the server, not merely the first issue page or a local IDE result.
-Before an inventory is complete, retrieve:
+For **full project-quality remediation**, retrieve the complete server inventory:
 
 - Every unresolved issue with pagination:
   `OPEN`, `CONFIRMED`, and `REOPENED`
 - Every Security Hotspot in the selected project/branch scope
 - Project-level Bugs, Vulnerabilities, Code Smells, and Duplicated Blocks
 - Measures for Bugs, Vulnerabilities, Code Smells, Security Hotspots,
-  Duplicated Lines, Coverage, line count, and Quality Gate status
-- Latest analysis and project metadata
+  Duplicated Lines and Blocks, Coverage, line count, and Quality Gate status
+- Project language/profile and configured source/test/coverage settings only when needed
+  to confirm or preserve scanner configuration
+- Latest analysis, current computation task status, and project metadata
 - The current Quality Gate status and failing conditions
 
 If Sonar MCP tools expose these results, use them. Otherwise use the Sonar Web API
@@ -68,7 +91,8 @@ Use the bound Sonar MCP/CLI or the project's existing Sonar integration to confi
 - Project language/profile and configured sources
 - Branch or pull-request analysis scope
 - Existing Quality Gate
-- Latest successful and failed analyses
+- Latest analysis
+- Current computation task status
 - Complete open/confirmed/reopened issues across every API page
 - Security Hotspots across every API page
 - Quality Gate conditions and project measures
@@ -81,11 +105,17 @@ Do not infer server findings from a local build or browser-only observation.
 Run the project-supported scanner for the target branch or commit:
 
 - Existing CI scanner job or wrapper is preferred.
-- Use SonarScanner CLI for a generic project.
-- Use the .NET scanner workflow for .NET solutions.
-- Use Maven, Gradle, or the project's existing Sonar task for its build system.
+- Use the project-supported scanner shape in the CLI/API reference; do not introduce
+  a second build or scanner path.
 - Preserve configured source inclusion, test inclusion, coverage import, encoding,
   and branch settings.
+- If the build toolchain or VSTO/Office targets are missing, stop before scanner begin.
+  Report the pre-rescan build blocker and do not interpret the absence of a new
+  analysis as an issue resolution.
+- If scanner begin succeeds but the build fails, do not call scanner end. A failed build
+  must not upload a partial/failed analysis. Clean generated scanner scratch state before
+  retrying; an external build blocker remains a valid remaining-issue classification only
+  for findings that cannot be locally changed or verified.
 
 Capture the baseline as counts by type and severity, plus the Quality Gate status.
 Run a paginated complete issue query; do not rely on only the first 100 findings.
@@ -176,7 +206,8 @@ Do not claim success solely because local checks pass.
 ### 6. Rescan and Compare
 
 Run the same project-supported analysis again. Wait for SonarQube to finish processing
-and then retrieve the latest analysis and complete issue set.
+and then retrieve the latest analysis and complete issue set. Verify the new analysis
+is for the same project and exact branch/commit scope before comparing issue keys.
 
 Compare the initial and final states:
 

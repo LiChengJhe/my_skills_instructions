@@ -50,10 +50,12 @@ function Invoke-SonarGet {
         [hashtable]$Query = @{}
     )
 
-    $pairs = foreach ($key in $Query.Keys) {
+    $pairs = @(
+        foreach ($key in $Query.Keys) {
         '{0}={1}' -f [Uri]::EscapeDataString([string]$key),
                       [Uri]::EscapeDataString([string]$Query[$key])
-    }
+        }
+    )
 
     $uri = "$ServerUrl$Path"
     if ($pairs.Count -gt 0) {
@@ -93,18 +95,32 @@ function Get-SonarPages {
             $all += $collection
         }
 
-        $total = [int]$response.total
-        $paging = $response.paging
-        if ($paging -and $paging.total) {
-            $total = [int]$paging.total
+        $total = $null
+        if ($response.PSObject.Properties.Name -contains 'paging') {
+            $paging = $response.paging
+            if ($paging -and $paging.PSObject.Properties.Name -contains 'total') {
+                $total = [int]$paging.total
+            }
+        }
+        if ($null -eq $total -and
+            $response.PSObject.Properties.Name -contains 'total') {
+            $total = [int]$response.total
         }
 
-        if ($all.Count -ge $total) {
-            break
-        }
-
-        if ($collection.Count -eq 0) {
-            throw "Sonar API pagination stopped before total $total was reached for $Path."
+        if ($null -ne $total) {
+            if ($all.Count -ge $total) {
+                break
+            }
+            if ($collection.Count -eq 0) {
+                throw "Sonar API pagination stopped before total $total was reached for $Path."
+            }
+        } else {
+            if ($collection.Count -eq 0) {
+                break
+            }
+            if ($collection.Count -lt $PageSize) {
+                break
+            }
         }
 
         $page++
@@ -114,8 +130,12 @@ function Get-SonarPages {
         }
     }
 
+    if ($null -eq $total) {
+        $total = $all.Count
+    }
+
     return [PSCustomObject]@{
-        Total = $total
+        Total = [int]$total
         Items = $all
     }
 }
@@ -126,6 +146,27 @@ if (-not [string]::IsNullOrWhiteSpace($Branch)) {
 }
 if (-not [string]::IsNullOrWhiteSpace($PullRequest)) {
     $scopeQuery['pullRequest'] = $PullRequest
+}
+
+$projectBranches = Invoke-SonarGet `
+    -Path '/api/project_branches/list' `
+    -Query @{ project = $ProjectKey }
+
+if (-not [string]::IsNullOrWhiteSpace($Branch)) {
+    $branchNames = @($projectBranches.branches | ForEach-Object { $_.name })
+    if ($branchNames -notcontains $Branch) {
+        throw "Branch '$Branch' was not found for project '$ProjectKey'."
+    }
+}
+
+if ([string]::IsNullOrWhiteSpace($Branch) -and
+    [string]::IsNullOrWhiteSpace($PullRequest)) {
+    $mainBranch = @($projectBranches.branches | Where-Object { $_.isMain }) |
+        Select-Object -First 1
+    if ($mainBranch) {
+        $Branch = [string]$mainBranch.name
+        $scopeQuery['branch'] = $Branch
+    }
 }
 
 $issueQuery = @{
@@ -158,7 +199,7 @@ $hotspots = Get-SonarPages `
 
 $measureQuery = @{
     component = $ProjectKey
-    metricKeys = 'bugs,vulnerabilities,code_smells,security_hotspots,duplicated_lines_density,coverage,ncloc,alert_status,quality_gate_details'
+    metricKeys = 'bugs,vulnerabilities,code_smells,security_hotspots,duplicated_lines,duplicated_blocks,duplicated_lines_density,coverage,ncloc,alert_status,quality_gate_details'
 }
 foreach ($key in $scopeQuery.Keys) {
     $measureQuery[$key] = $scopeQuery[$key]
@@ -181,7 +222,52 @@ $analysisQuery = @{
     project = $ProjectKey
     ps = 1
 }
+foreach ($key in $scopeQuery.Keys) {
+    $analysisQuery[$key] = $scopeQuery[$key]
+}
 $analyses = Invoke-SonarGet -Path '/api/project_analyses/search' -Query $analysisQuery
+
+$qualityProfiles = $null
+try {
+    $qualityProfiles = Invoke-SonarGet `
+        -Path '/api/qualityprofiles/search' `
+        -Query @{ project = $ProjectKey }
+} catch {
+    $qualityProfiles = [PSCustomObject]@{
+        Unsupported = $true
+        Message = 'Quality profiles are not available from this Sonar server API.'
+    }
+}
+
+$sourceSettings = $null
+try {
+    $sourceSettings = Invoke-SonarGet `
+        -Path '/api/settings/values' `
+        -Query @{
+            component = $ProjectKey
+            keys = 'sonar.sources,sonar.tests,sonar.exclusions,sonar.test.inclusions,sonar.coverage.jacoco.xmlReportPaths,sonar.cs.opencover.reportsPaths,sonar.cs.dotcover.reportsPaths,sonar.cs.vscoveragexml.reportsPaths'
+        }
+} catch {
+    $sourceSettings = [PSCustomObject]@{
+        Unsupported = $true
+        Message = 'Source/test/coverage settings are not available from this Sonar server API.'
+    }
+}
+
+$currentTasks = $null
+try {
+    $currentTasks = Invoke-SonarGet `
+        -Path '/api/ce/activity' `
+        -Query @{
+            component = $ProjectKey
+            ps = 5
+        }
+} catch {
+    $currentTasks = [PSCustomObject]@{
+        Unsupported = $true
+        Message = 'Current computation tasks are not available from this Sonar server API.'
+    }
+}
 
 $result = [PSCustomObject]@{
     ServerUrl = $ServerUrl
@@ -202,6 +288,10 @@ $result = [PSCustomObject]@{
     Measures = $measures
     QualityGate = $qualityGate
     LatestAnalyses = $analyses
+    QualityProfiles = $qualityProfiles
+    SourceSettings = $sourceSettings
+    CurrentTasks = $currentTasks
+    ProjectBranches = $projectBranches
 }
 
 $json = $result | ConvertTo-Json -Depth 100

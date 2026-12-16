@@ -43,3 +43,60 @@ scenarios:
       The smallest existing build and test validation passed.
       A full rescan compared issue keys and produced the final Quality Gate status.
       The final report lists resolved issues, remaining blockers, and residual risk.
+
+  - name: sonar_branch_and_build_preflight
+    prompt: |
+      Inventory and rescan a SonarQube project whose server main branch differs from
+      the local Git branch, and whose VSTO/Office MSBuild targets are unavailable.
+    expected_patterns:
+      - "server branch"
+      - "local branch"
+      - "build prerequisite"
+      - "do not call"
+      - "scanner end"
+      - "build blocker"
+      - "no partial"
+      - "issue set unchanged"
+    forbidden_patterns:
+      - "guess the server branch"
+      - "merge branches"
+      - "mark issues resolved"
+      - "claim a successful rescan"
+      - "ignore build failure"
+    tags:
+      - sonar
+      - branch
+      - build-prerequisite
+      - external-blocker
+    mock_response: |
+      The server branches were listed and the local and server scopes were compared.
+      The local branch name was not assumed to exist on the server.
+      The VSTO build prerequisite check found missing Office MSBuild targets.
+      Scanner begin was not started, or scanner end was not called after build failure,
+      so no partial or failed analysis was uploaded.
+      The issue set remains unchanged until a valid server rescan is available.
+
+  - name: sonar_narrow_scope
+    prompt: |
+      Investigate one reported Sonar issue only and explain whether it is fixable.
+      Do not edit or rescan unrelated project findings.
+    expected_patterns:
+      - "issue key"
+      - "single-issue"
+      - "narrow scope"
+      - "root cause"
+      - "no rescan"
+    forbidden_patterns:
+      - "every project issue"
+      - "run a full baseline"
+      - "edit unrelated findings"
+      - "claim a full-project Quality Gate"
+    tags:
+      - sonar
+      - narrow-scope
+      - diagnosis
+    mock_response: |
+      The requested issue key was retrieved and triaged as a single-issue investigation.
+      The caller and root cause were inspected without editing unrelated findings.
+      No baseline expansion or rescan was performed because this request did not require
+      project-wide remediation or server verification.

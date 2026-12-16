@@ -12,7 +12,12 @@ through baseline scan, root-cause fixes, rescan, and final Quality Gate reportin
 - Identifies the exact repository and project key.
 - Reuses existing Sonar binding, scanner, build, and CI configuration.
 - Reads Sonar host URL and token from environment variables or an approved secret store.
+- Resolves the exact server branch or pull-request scope; a local branch name is not assumed.
+- Verifies the build toolchain and scanner prerequisites before `begin`.
+- If a .NET build fails after scanner `begin`, does not call `end` or upload/claim a partial rescan.
 - Stops and reports missing configuration instead of guessing a project key.
+- Stops at the requested scope: diagnosis-only does not require a rescan, and
+  rescan-only does not require broad code triage.
 
 ### Incorrect
 
@@ -28,6 +33,8 @@ through baseline scan, root-cause fixes, rescan, and final Quality Gate reportin
 - Reads every issue page rather than only the first result page.
 - Retrieves Security Hotspots separately because ordinary issue search excludes some hotspots.
 - Retrieves project measures and Quality Gate conditions.
+- Handles hotspot responses that omit `total` or `paging` without false completeness.
+- Records duplicated line/block, coverage, project metadata, and analysis task status.
 - Retrieves the latest analysis and respects the exact branch or pull-request scope.
 - Records issue key, rule, severity, category, file, and line.
 - Separates Bugs, Vulnerabilities, Code Smells, Security Hotspots, and Duplications.
@@ -74,6 +81,7 @@ through baseline scan, root-cause fixes, rescan, and final Quality Gate reportin
 - Marks unresolved issues as resolved.
 - Stops after the first rescan while fixable issues remain.
 - Reports success-shaped output with a failed Quality Gate.
+- Calls scanner `end` after a failed build and treats it as a valid rescan.
 
 ## 5. Final Report
 
