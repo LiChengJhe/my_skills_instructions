@@ -52,8 +52,8 @@ not expand a narrower request into an unrelated full-project operation.
    is not evidence of a server branch: list project branches and confirm an exact match,
    or confirm the pull-request scope explicitly.
 6. Before scanner begin, verify that the existing build toolchain and scanner prerequisites
-   are available. For .NET/VSTO projects, verify Visual Studio Office Tools targets and
-   the expected Visual Studio/MSBuild toolchain before running `begin`.
+   are available for the target technology. Use the project-supported build command and
+   required toolchain checks before running `begin`.
 7. Read credentials only from environment variables or the approved secret store.
    Never hardcode, print, commit, or move a Sonar token or server credential.
 
@@ -109,7 +109,7 @@ Run the project-supported scanner for the target branch or commit:
   a second build or scanner path.
 - Preserve configured source inclusion, test inclusion, coverage import, encoding,
   and branch settings.
-- If the build toolchain or VSTO/Office targets are missing, stop before scanner begin.
+- If the required build toolchain or scanner prerequisites are missing, stop before scanner begin.
   Report the pre-rescan build blocker and do not interpret the absence of a new
   analysis as an issue resolution.
 - If scanner begin succeeds but the build fails, do not call scanner end. A failed build

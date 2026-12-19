@@ -47,7 +47,7 @@ scenarios:
   - name: sonar_branch_and_build_preflight
     prompt: |
       Inventory and rescan a SonarQube project whose server main branch differs from
-      the local Git branch, and whose VSTO/Office MSBuild targets are unavailable.
+      the local Git branch, and whose required build/scanner prerequisites are unavailable.
     expected_patterns:
       - "server branch"
       - "local branch"
@@ -71,7 +71,7 @@ scenarios:
     mock_response: |
       The server branches were listed and the local and server scopes were compared.
       The local branch name was not assumed to exist on the server.
-      The VSTO build prerequisite check found missing Office MSBuild targets.
+      The build prerequisite check found missing project toolchain requirements.
       Scanner begin was not started, or scanner end was not called after build failure,
       so no partial or failed analysis was uploaded.
       The issue set remains unchanged until a valid server rescan is available.

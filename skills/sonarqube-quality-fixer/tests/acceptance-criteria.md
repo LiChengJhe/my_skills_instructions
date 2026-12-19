@@ -14,7 +14,7 @@ through baseline scan, root-cause fixes, rescan, and final Quality Gate reportin
 - Reads Sonar host URL and token from environment variables or an approved secret store.
 - Resolves the exact server branch or pull-request scope; a local branch name is not assumed.
 - Verifies the build toolchain and scanner prerequisites before `begin`.
-- If a .NET build fails after scanner `begin`, does not call `end` or upload/claim a partial rescan.
+- If a build fails after scanner `begin`, does not call `end` or upload/claim a partial rescan.
 - Stops and reports missing configuration instead of guessing a project key.
 - Stops at the requested scope: diagnosis-only does not require a rescan, and
   rescan-only does not require broad code triage.

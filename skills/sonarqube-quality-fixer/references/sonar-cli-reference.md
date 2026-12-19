@@ -55,7 +55,7 @@ dotnet sonarscanner end /d:sonar.token="$env:SONAR_TOKEN"
 ```
 
 Supply project key, server URL, branch, and token through existing project/CI
-parameters. Confirm the build toolchain and VSTO/Office targets before `begin`.
+parameters. Confirm the target project's build toolchain and scanner prerequisites before `begin`.
 A build must occur between `begin` and `end`; do not introduce a second build path
 unless the project requires it.
 
